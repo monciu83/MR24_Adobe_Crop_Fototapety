@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <title>Konfigurator fototapet (MR24)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" />
+  <style>
+    :root{color-scheme:light}
+    html,body{margin:0;padding:0;background:#fff;font:14px/1.55 system-ui,Segoe UI,Roboto,Arial;color:#0f172a}
+    .wrap{max-width:1200px;margin:24px auto;padding:0 16px}
+    *{box-sizing:border-box}
+
+    h1{font-size:28px;margin:0 0 6px;text-align:center}
+    .sub{font-size:12px;color:#64748b;margin:0 0 18px;text-align:center}
+
+    .panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px}
+    .panel h3{margin:0 0 10px;font-size:16px}
+    .note{font-size:12px;color:#64748b}
+
+    /* WYSZUKIWARKA */
+    .toolbar{display:flex;gap:12px;align-items:center;justify-content:center;margin:6px 0 10px}
+    .toolbar .search-input{flex:0 0 70%;max-width:70%;font-size:16px;font-weight:700;padding:14px 16px;border:2px solid #ff7a00;border-radius:12px}
+    .toolbar .btn-search{padding:14px 18px;border:0;border-radius:12px;background:#ff7a00;color:#fff;cursor:pointer;font-weight:800}
+    .toolbar .btn-search:hover{filter:brightness(.95)}
+    @media (max-width:720px){.toolbar .search-input{flex:1;max-width:100%}}
+
+    .ori-wrap{display:flex;gap:18px;justify-content:center;align-items:center;margin:0 0 14px}
+    .ori-wrap label{display:flex;gap:8px;align-items:center;font-size:14px;color:#334155;cursor:pointer}
+
+    /* SLIDER */
+    .slider-wrap{position:relative;margin:8px 0 18px}
+    .slider-rail{overflow:auto hidden;border:1px solid #e5e7eb;border-radius:12px;background:#fff;scroll-behavior:smooth}
+    .slider-row{display:flex;gap:14px;padding:14px;width:max-content}
+    .slide{flex:0 0 auto;width:360px;cursor:pointer;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff;transition:transform .15s}
+    .slide:hover{transform:translateY(-2px)}
+    .slide img{display:block;width:100%;height:220px;object-fit:cover}
+    .slide .t{font-size:13px;padding:8px 10px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .nav-btn{position:absolute;top:50%;transform:translateY(-50%);border:0;background:#111;color:#fff;width:42px;height:42px;border-radius:999px;cursor:pointer;box-shadow:0 6px 16px rgba(2,6,23,.2)}
+    .nav-btn.left{left:-10px}
+    .nav-btn.right{right:-10px}
+    @media (max-width:900px){.slide{width:300px}.slide img{height:190px}}
+    @media (max-width:640px){.slide{width:220px}.slide img{height:140px}}
+
+    /* KADROWANIE + kontrolki */
+    .hero{margin-bottom:14px}
+    .cropper-box{border:1px dashed #94a3b8;border-radius:12px;min-height:520px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc}
+    .cropper-box img{max-width:100%;display:block}
+    .cropper-box.f-bw img{filter:grayscale(1)!important}
+    .cropper-box.f-sepia img{filter:sepia(1)!important}
+
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:flex-start}
+    .actions button{padding:8px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;cursor:pointer}
+    .actions button:disabled{opacity:.5;cursor:not-allowed}
+    .badge{font-size:12px;background:#eef2ff;color:#3730a3;padding:4px 8px;border-radius:999px}
+
+    /* Kontrolki pod kadrem (70% szer.) */
+    .inline-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+    @media (max-width:780px){.inline-controls{grid-template-columns:1fr}}
+    .inline-controls--emph{border:3px solid #ff7a00;background:#fff7ef;border-radius:16px;padding:22px 20px;row-gap:18px}
+    .inline-controls--narrow{max-width:70%;margin:14px auto}
+    @media (max-width:900px){.inline-controls--narrow{max-width:86%}}
+    @media (max-width:640px){.inline-controls--narrow{max-width:100%}}
+    .inline-controls--emph .ctrl{max-width:360px;width:100%;margin:0 auto}
+    .inline-controls--emph label{font-weight:800;font-size:18px;color:#0f172a;margin-bottom:8px;letter-spacing:.2px}
+    .inline-controls--emph input,
+    .inline-controls--emph select{height:56px;font-size:18px;padding:14px 16px;border:2px solid #ff7a00;border-radius:14px;background:#fff}
+    .inline-controls--emph input:focus,
+    .inline-controls--emph select:focus{outline:0;border-color:#ff7a00;box-shadow:0 0 0 3px rgba(255,122,0,.18)}
+    @media (min-width:900px){.inline-controls{grid-template-columns:repeat(3,auto);justify-content:center;column-gap:22px}}
+    @media (max-width:640px){
+      .inline-controls--emph .ctrl{max-width:100%}
+      .inline-controls--emph label{font-size:16px}
+      .inline-controls--emph input,.inline-controls--emph select{height:52px;font-size:16px}
+    }
+
+    .addbar{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .addbar .orange-big{background:#ff7a00;color:#fff;border:0;border-radius:16px;font-weight:800;font-size:20px;padding:18px 28px;cursor:pointer;min-width:320px;text-align:center}
+    .addbar .orange-big:disabled{opacity:.6;cursor:not-allowed}
+    .addbar .ghost{padding:12px 16px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;cursor:pointer}
+
+    /* Kalkulacja + koszyk */
+    .full{margin-top:16px}
+    .calc{background:#0ea5e90d;border:1px solid #bae6fd;border-radius:12px;padding:14px}
+    .calc h3{margin:0 0 10px}
+    .calc .price{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px}
+    .big{font-size:18px;font-weight:700}
+
+    .cart{margin-top:16px}
+    .cart h3{margin:0 0 8px}
+    .cart-list{display:grid;grid-template-columns:1fr;gap:10px}
+    .cart-item{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;border:1px solid #e5e7eb;border-radius:12px;padding:8px}
+    .cart-item img{width:96px;height:72px;object-fit:cover;border-radius:8px}
+    .cart-item .meta{font-size:13px;color:#334155}
+    .cart-item .price{font-weight:700}
+    .cart-empty{font-size:13px;color:#64748b}
+
+    /* Formularz */
+    .two-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:980px){.two-cols{grid-template-columns:1fr}}
+    .orange{background:#ff7a00;color:#fff;border:0;padding:12px 16px;border-radius:12px;font-weight:700;cursor:pointer}
+    .orange:hover{filter:brightness(.95)}
+    .wide{width:100%}
+    .disabled input{background:#f8fafc}
+    .loader{padding:20px;text-align:center;color:#64748b}
+    .hidden{display:none!important}
+
+    /* HOTFIX motywu – etykiety/pola pełna szerokość */
+    .wrap .panel label{display:block!important;margin:0 0 6px!important;font-weight:800!important;line-height:1.25}
+    .wrap .panel input[type="text"],
+    .wrap .panel input[type="email"],
+    .wrap .panel input[type="tel"],
+    .wrap .panel input[type="number"],
+    .wrap .panel select,
+    .wrap .panel textarea{
+      display:block!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;
+      height:44px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;font-size:14px
+    }
+    .wrap .panel textarea{height:auto;min-height:90px;resize:vertical}
+    .wrap .two-cols .row>div{display:flex;flex-direction:column;gap:6px}
+    #btnNipFetch{height:44px}
+    .full .panel h3{margin-bottom:8px}
+    .full .two-cols{gap:18px}
+    .full .two-cols .row{margin-bottom:10px}
+    #btnOrder,#btnPay{width:100%}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- WYSZUKIWARKA -->
+  <h1>Wyszukaj motyw swojej fototapety</h1>
+  <p class="sub">Wpisz motyw, a niżej przewijaj miniatury – kliknij, aby wczytać do kadrowania.</p>
+
+  <div class="toolbar">
+    <input id="q" class="search-input" type="text" placeholder="np. Warszawa, góry o świcie, morze, las..." />
+    <button id="btnSearch" class="btn-search">Szukaj</button>
+  </div>
+
+  <div class="ori-wrap" id="oriWrap">
+    <label><input type="radio" name="ori" value="any" checked> Dowolna</label>
+    <label><input type="radio" name="ori" value="horizontal"> Pozioma</label>
+    <label><input type="radio" name="ori" value="vertical"> Pionowa</label>
+  </div>
+
+  <!-- SLIDER -->
+  <div class="slider-wrap">
+    <button class="nav-btn left" id="btnLeft">‹</button>
+    <div class="slider-rail" id="rail">
+      <div class="slider-row" id="sliderRow"></div>
+    </div>
+    <button class="nav-btn right" id="btnRight">›</button>
+  </div>
+
+  <!-- KADROWANIE -->
+  <div class="panel hero">
+    <h3>Podgląd i kadrowanie</h3>
+    <div class="cropper-box" id="cropBox">
+      <img id="imgCrop" alt="Podgląd" style="display:none" />
+      <div id="placeholder">Wybierz obraz z miniatur powyżej…</div>
+    </div>
+
+    <div class="actions">
+      <span class="badge" id="imgMeta">Brak obrazu</span>
+      <button id="btnRotateL" disabled>Obróć ⟲</button>
+      <button id="btnRotateR" disabled>Obróć ⟳</button>
+      <button id="btnFlipH" disabled>Odbij ↔</button>
+      <button id="btnFlipV" disabled>Odbij ↕</button>
+      <button id="btnDownload" disabled>Pobierz podgląd</button>
+    </div>
+
+    <!-- KONTROLKI POD KADREM (70%) -->
+    <div class="panel inline-controls inline-controls--emph inline-controls--narrow">
+      <div class="ctrl">
+        <label>Szerokość fototapety (cm)</label>
+        <input id="wcm" type="number" min="30" step="0.1" value="300" />
+      </div>
+      <div class="ctrl">
+        <label>Wysokość fototapety (cm)</label>
+        <input id="hcm" type="number" min="30" step="0.1" value="200" />
+      </div>
+      <div class="ctrl">
+        <label>Kolorystyka</label>
+        <select id="filterPick">
+          <option value="color" selected>Kolor</option>
+          <option value="sepia">Sepia</option>
+          <option value="bw">Czarno-biały</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="addbar">
+      <button id="btnAddItem" class="orange-big" disabled>➕ Dodaj tę fototapetę do koszyka</button>
+      <button class="ghost" onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">Przewiń do danych</button>
+    </div>
+    <p class="note">Proporcja kadru dopasowuje się automatycznie do podanych cm.</p>
+  </div>
+
+  <!-- KALKULACJA + KOSZYK -->
+  <div class="full">
+    <div class="panel calc">
+      <h3>Kalkulacja fototapet (suma koszyka)</h3>
+      <div class="price">
+        <div>Łączna powierzchnia (m²)</div><div id="pArea" class="big">0,00</div>
+        <div>Stawka za m² (netto)</div><div>170,00 zł</div>
+        <div>Fototapety (netto)</div><div id="pNet">0,00 zł</div>
+        <div>Razem netto</div><div id="pSumNet" class="big">0,00 zł</div>
+        <div>VAT 23%</div><div id="pVat">0,00 zł</div>
+        <div>Razem brutto</div><div id="pSumGross" class="big">0,00 zł</div>
+      </div>
+    </div>
+
+    <div class="panel cart">
+      <h3>Koszyk pozycji</h3>
+      <div id="cartList" class="cart-list">
+        <div class="cart-empty">Brak pozycji. Dodaj pierwszą fototapetę powyżej.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DANE DO ZAMÓWIENIA -->
+  <div class="panel full">
+    <h3>Dane do zamówienia</h3>
+
+    <div class="two-cols">
+      <div>
+        <h4 style="margin:0 0 10px">Dane zamawiającego (montaż)</h4>
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Imię</label>
+            <input id="fFirstName" type="text" placeholder="Jan" required />
+          </div>
+          <div style="flex:1">
+            <label>Nazwisko</label>
+            <input id="fLastName" type="text" placeholder="Kowalski" required />
+          </div>
+        </div>
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Telefon</label>
+            <input id="fPhone" type="tel" placeholder="501234567" required />
+          </div>
+          <div style="flex:1">
+            <label>E-mail</label>
+            <input id="fEmail" type="email" placeholder="jan.kowalski@example.com" required />
+          </div>
+        </div>
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:2">
+            <label>Ulica (montaż)</label>
+            <input id="fStreet" type="text" placeholder="ul. Przykładowa 1" required />
+          </div>
+          <div style="flex:1">
+            <label>Kod pocztowy</label>
+            <input id="fPost" type="text" placeholder="00-000" required />
+          </div>
+          <div style="flex:1">
+            <label>Miasto</label>
+            <input id="fCity" type="text" placeholder="Warszawa" required />
+          </div>
+        </div>
+        <div>
+          <label>Uwagi do zamówienia (opcjonalnie)</label>
+          <textarea id="fNotes" rows="3" placeholder="np. preferowany termin, uwagi do montażu"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firma poniżej -->
+    <div style="margin-top:14px">
+      <h4 style="margin:0 0 10px">Dane firmowe (faktura)</h4>
+      <div style="margin-bottom:8px">
+        <label><input id="isCompany" type="checkbox" /> Chcę fakturę na firmę</label>
+      </div>
+      <div id="companyBox" class="disabled">
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>NIP</label>
+            <input id="fNip" type="text" placeholder="5250001009" disabled />
+          </div>
+          <div style="flex:1;display:flex;align-items:flex-end">
+            <button id="btnNipFetch" type="button" class="orange wide" disabled>Pobierz z rejestru (NIP)</button>
+          </div>
+        </div>
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:1">
+            <label>Nazwa firmy</label>
+            <input id="fCompany" type="text" placeholder="Nazwa firmy" disabled />
+          </div>
+        </div>
+        <div class="row" style="display:flex;gap:12px">
+          <div style="flex:2">
+            <label>Ulica (firma)</label>
+            <input id="fCompanyStreet" type="text" placeholder="ul. Firmowa 1" disabled />
+          </div>
+          <div style="flex:1">
+            <label>Kod pocztowy</label>
+            <input id="fCompanyPost" type="text" placeholder="00-000" disabled />
+          </div>
+          <div style="flex:1">
+            <label>Miasto</label>
+            <input id="fCompanyCity" type="text" placeholder="Warszawa" disabled />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DWA PRZYCISKI -->
+    <div style="margin-top:16px;display:grid;gap:10px">
+      <button id="btnPay" class="orange wide" style="font-size:18px;padding:16px">Zamawiam i płacę online (Przelewy24)</button>
+      <button id="btnOrder" class="wide" style="padding:10px 14px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer">Akceptuję – proszę o proformę</button>
+      <p class="note" style="margin-top:2px">
+        W obu przypadkach otrzymasz e-mail z podglądami kadrowania (linki). Płatność online przekieruje do Przelewy24.
+      </p>
+    </div>
+  </div>
+
+  <div class="loader hidden" id="loading">Szukam obrazów…</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+<script>
+(function(){
+  const endpoint = "https://www.montazreklam24.pl/tools/fototapety-search.php";
+  const rateNet = 170.00, vat = 0.23;
+
+  // DOM
+  const $q   = document.getElementById('q');
+  const $btnSearch = document.getElementById('btnSearch');
+  const $row = document.getElementById('sliderRow');
+  const $rail= document.getElementById('rail');
+  const $btnLeft = document.getElementById('btnLeft');
+  const $btnRight= document.getElementById('btnRight');
+  const $loading = document.getElementById('loading');
+
+  const $wcm=document.getElementById('wcm');
+  const $hcm=document.getElementById('hcm');
+  const $filterPick=document.getElementById('filterPick');
+
+  const $img=document.getElementById('imgCrop');
+  const $cropBox=document.getElementById('cropBox');
+  const $placeholder=document.getElementById('placeholder');
+  const $imgMeta=document.getElementById('imgMeta');
+  const $btnRotateL=document.getElementById('btnRotateL');
+  const $btnRotateR=document.getElementById('btnRotateR');
+  const $btnFlipH=document.getElementById('btnFlipH');
+  const $btnFlipV=document.getElementById('btnFlipV');
+  const $btnDownload=document.getElementById('btnDownload');
+  const $btnAddItem=document.getElementById('btnAddItem');
+
+  const $area=document.getElementById('pArea');
+  const $pNet=document.getElementById('pNet');
+  const $sumNet=document.getElementById('pSumNet');
+  const $pVat=document.getElementById('pVat');
+  const $sumGross=document.getElementById('pSumGross');
+  const $cartList=document.getElementById('cartList');
+
+  const $fFirstName=document.getElementById('fFirstName');
+  const $fLastName=document.getElementById('fLastName');
+  const $fPhone=document.getElementById('fPhone');
+  const $fEmail=document.getElementById('fEmail');
+  const $fStreet=document.getElementById('fStreet');
+  const $fPost=document.getElementById('fPost');
+  const $fCity=document.getElementById('fCity');
+
+  const $isCompany=document.getElementById('isCompany');
+  const $companyBox=document.getElementById('companyBox');
+  const $fNip=document.getElementById('fNip');
+  const $fCompany=document.getElementById('fCompany');
+  const $fCompanyStreet=document.getElementById('fCompanyStreet');
+  const $fCompanyPost=document.getElementById('fCompanyPost');
+  const $fCompanyCity=document.getElementById('fCompanyCity');
+  const $btnNipFetch=document.getElementById('btnNipFetch');
+
+  const $btnOrder=document.getElementById('btnOrder');
+  const $btnPay=document.getElementById('btnPay');
+
+  let items=[], files=[], cropper=null, scaleX=1, scaleY=1;
+
+  const fmt = n => n.toLocaleString('pl-PL',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const areaAll = () => items.reduce((s,i)=>s+i.area_m2,0);
+
+  function recalc(){
+    const m2=areaAll();
+    const net=m2*rateNet, v=net*vat, g=net+v;
+    $area.textContent=fmt(m2);
+    $pNet.textContent=fmt(net)+' zł';
+    $sumNet.textContent=fmt(net)+' zł';
+    $pVat.textContent=fmt(v)+' zł';
+    $sumGross.textContent=fmt(g)+' zł';
+  }
+
+  function enableImgActions(on){[$btnRotateL,$btnRotateR,$btnFlipH,$btnFlipV,$btnDownload,$btnAddItem].forEach(b=>b.disabled=!on);}
+
+  function setAspect(){
+    if(!cropper) return;
+    const w=parseFloat($wcm.value||0), h=parseFloat($hcm.value||0);
+    if(w && h) cropper.setAspectRatio(w/h);
+  }
+  function pixelsForPreview(wcm,hcm){
+    const max=1600, r=wcm/hcm;
+    let w=max, h=Math.round(max/r);
+    if(h>max){h=max; w=Math.round(max*r);}
+    return {w,h};
+  }
+
+  // FILTRY – naprawione
+  function applyLiveFilter(){
+    $cropBox.classList.remove('f-bw','f-sepia');
+    if($filterPick.value==='bw') $cropBox.classList.add('f-bw');
+    else if($filterPick.value==='sepia') $cropBox.classList.add('f-sepia');
+  }
+  function filterCanvas(canvas, mode){
+    const c=document.createElement('canvas'); c.width=canvas.width; c.height=canvas.height;
+    const ctx=c.getContext('2d');
+    if(mode==='bw') ctx.filter='grayscale(1)';
+    else if(mode==='sepia') ctx.filter='sepia(1)';
+    ctx.drawImage(canvas,0,0);
+    return c;
+  }
+
+  function renderCart(){
+    if(items.length===0){
+      $cartList.innerHTML='<div class="cart-empty">Brak pozycji. Dodaj pierwszą fototapetę powyżej.</div>';
+      recalc(); return;
+    }
+    $cartList.innerHTML=items.map((it,i)=>`
+      <div class="cart-item">
+        <img src="${it.preview}" alt="">
+        <div class="meta">
+          <div><strong>${it.title||'Wybrany obraz'}</strong></div>
+          <div>${it.width_cm} × ${it.height_cm} cm • ${it.filter.toUpperCase()}</div>
+          <div>Powierzchnia: ${fmt(it.area_m2)} m²</div>
+        </div>
+        <div>
+          <div class="price">${fmt(it.area_m2*rateNet)} zł netto</div>
+          <button data-del="${i}" style="margin-top:6px;padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer">Usuń</button>
+        </div>
+      </div>`).join('');
+    $cartList.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.del,1); renderCart();});
+    recalc();
+  }
+
+  function currentOrientation(){
+    const el=document.querySelector('input[name="ori"]:checked');
+    return el?el.value:'any';
+  }
+
+  function renderSlider(){
+    const ori=currentOrientation();
+    const html=(files||[]).map(f=>{
+      const tw=f.thumbnail_width||(f.width||0), th=f.thumbnail_height||(f.height||0);
+      const ratio=tw&&th?(tw/th):1;
+      if(ori==='horizontal' && !(ratio>1.05)) return null;
+      if(ori==='vertical'   && !(ratio<0.95)) return null;
+      const src=f.thumbnail_url||f.comp_url; if(!src) return null;
+      const title=(f.title||'').replace(/"/g,'&quot;');
+      return `<div class="slide" data-src="${src}" data-title="${title}">
+        <img referrerpolicy="no-referrer" src="${src}" alt="${title}">
+        <div class="t">${title}</div>
+      </div>`;
+    }).filter(Boolean).join('');
+    $row.innerHTML = html || '<div class="t" style="padding:12px">Brak wyników – zmień zapytanie.</div>';
+    $row.querySelectorAll('.slide').forEach(sl=>{
+      sl.onclick=()=>{
+        const src=sl.getAttribute('data-src');
+        const title=sl.getAttribute('data-title')||'Adobe Stock';
+        $img.src=src; $img.style.display='block'; $placeholder.style.display='none';
+        if(cropper){cropper.destroy(); scaleX=1; scaleY=1;}
+        cropper = new Cropper($img,{viewMode:1,dragMode:'move',autoCropArea:1,background:false,responsive:true,zoomOnWheel:true});
+        setAspect(); enableImgActions(true);
+        $imgMeta.textContent='Wybrano: '+title;
+        applyLiveFilter(); // <<< kluczowe
+      };
+    });
+  }
+
+  async function search(){
+    const q=$q.value.trim(); if(!q){alert('Wpisz motyw wyszukiwania'); return;}
+    $loading.classList.remove('hidden'); files=[];
+    try{
+      const url=endpoint+'?q='+encodeURIComponent(q)+'&limit=60';
+      const r=await fetch(url); const j=await r.json();
+      files=(j&&j.files)?j.files:[];
+      renderSlider();
+    }catch(e){ console.error(e); $row.innerHTML='<div class="t" style="padding:12px">Błąd pobierania wyników.</div>'; }
+    finally{$loading.classList.add('hidden');}
+  }
+
+  // Dodawanie pozycji
+  $btnAddItem.onclick=()=>{
+    if(!cropper){alert('Wybierz obraz i ustaw kadr.'); return;}
+    const wcm=parseFloat($wcm.value||0), hcm=parseFloat($hcm.value||0);
+    if(!wcm||!hcm){alert('Podaj szerokość i wysokość w cm.'); return;}
+    const px=pixelsForPreview(wcm,hcm);
+    const raw=cropper.getCroppedCanvas({width:px.w,height:px.h,imageSmoothingQuality:'high'});
+    const canv=filterCanvas(raw,$filterPick.value); // <<< filtr do pliku
+    const dataUrl=canv.toDataURL('image/jpeg',0.85);
+    const area=+(wcm*hcm/10000).toFixed(4);
+    const title=($imgMeta.textContent||'').replace(/^Wybrano:\s*/,'');
+    items.push({title,preview:dataUrl,width_cm:wcm,height_cm:hcm,area_m2:area,filter:$filterPick.value});
+    renderCart();
+  };
+
+  // Dane firmy – włącz/wyłącz
+  function enableCompany(on){
+    [$fNip,$fCompany,$fCompanyStreet,$fCompanyPost,$fCompanyCity,$btnNipFetch].forEach(el=>{
+      el.disabled=!on; $companyBox.classList.toggle('disabled',!on);
+    });
+  }
+  enableCompany(false);
+  $isCompany.onchange=()=>enableCompany($isCompany.checked);
+
+  // (opcjonalny) pobór NIP
+  $btnNipFetch.onclick=async ()=>{
+    const nip=($fNip.value||'').replace(/\D/g,''); if(nip.length!==10){alert('Podaj poprawny 10-cyfrowy NIP');return;}
+    const d=new Date().toISOString().slice(0,10);
+    try{
+      $btnNipFetch.disabled=true; $btnNipFetch.textContent='Pobieram…';
+      const r=await fetch(`https://www.montazreklam24.pl/tools/nip-lookup.php?nip=${encodeURIComponent(nip)}&date=${d}`);
+      const j=await r.json();
+      if(!r.ok||!j.ok) throw new Error(j.error||'Błąd');
+      $fCompany.value=j.name||'';
+      const a=(j.address||'').trim();
+      if(a){
+        const m=a.match(/(\d{2}-\d{3})\s+([^,]+)/); if(m){$fCompanyPost.value=m[1]; $fCompanyCity.value=m[2];}
+        const street=a.split(/,\s*/)[0].replace(/\s+\d{2}-\d{3}.*/,'').trim(); if(street) $fCompanyStreet.value=street;
+      }
+    }catch(e){alert('Nie udało się pobrać z rejestru.');}
+    finally{$btnNipFetch.disabled=false; $btnNipFetch.textContent='Pobierz z rejestru (NIP)';}
+  };
+
+  // Przyciski akcji (na razie same posty; backend dorobimy)
+  function collectPayload(){
+    const cust={
+      first_name:$fFirstName.value.trim(),
+      last_name:$fLastName.value.trim(),
+      phone:$fPhone.value.trim(),
+      email:$fEmail.value.trim(),
+      mount_street:$fStreet.value.trim(),
+      mount_post:$fPost.value.trim(),
+      mount_city:$fCity.value.trim()
+    };
+    if(!cust.first_name||!cust.last_name||!cust.phone||!cust.email||!cust.mount_street||!cust.mount_post||!cust.mount_city){
+      alert('Uzupełnij dane zamawiającego i adres montażu.'); return null;
+    }
+    const company = $isCompany.checked ? {
+      nip:$fNip.value.trim(),
+      name:$fCompany.value.trim(),
+      street:$fCompanyStreet.value.trim(),
+      post:$fCompanyPost.value.trim(),
+      city:$fCompanyCity.value.trim()
+    } : null;
+    if(company && (!company.nip||!company.name||!company.street||!company.post||!company.city)){
+      alert('Uzupełnij pełne dane firmy.'); return null;
+    }
+    const m2=areaAll(), net=m2*rateNet, v=net*vat, g=net+v;
+    return {
+      customer:cust, company,
+      items:items.map(x=>({title:x.title,width_cm:x.width_cm,height_cm:x.height_cm,area_m2:x.area_m2,filter:x.filter,preview_base64:x.preview})),
+      pricing:{rate_net:rateNet, vat},
+      totals:{area_m2:m2, net, vat:v, gross:g},
+      notes:document.getElementById('fNotes').value.trim()
+    };
+  }
+
+  $btnOrder.onclick=async ()=>{
+    if(items.length===0){alert('Koszyk jest pusty.'); return;}
+    const payload=collectPayload(); if(!payload) return;
+    try{
+      $btnOrder.disabled=true; $btnOrder.textContent='Wysyłanie…';
+      const r=await fetch('https://www.montazreklam24.pl/tools/fototapety-order.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const j=await r.json();
+      if(r.ok && j.ok){ alert('Dziękujemy! Wyślemy proformę e-mailem.'); items=[]; renderCart(); }
+      else alert('Nie udało się złożyć zamówienia.');
+    }catch(e){ alert('Błąd sieci.'); }
+    finally{$btnOrder.disabled=false; $btnOrder.textContent='Akceptuję – proszę o proformę';}
+  };
+
+  $btnPay.onclick=async ()=>{
+    if(items.length===0){alert('Koszyk jest pusty.'); return;}
+    const payload=collectPayload(); if(!payload) return;
+    try{
+      $btnPay.disabled=true; $btnPay.textContent='Przekierowuję do płatności…';
+      const r=await fetch('https://www.montazreklam24.pl/tools/p24-init.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const j=await r.json();
+      if(r.ok && j.ok && j.redirectUrl){ location.href=j.redirectUrl; }
+      else alert('Nie udało się zainicjować płatności.');
+    }catch(e){ alert('Błąd sieci.'); }
+    finally{$btnPay.disabled=false; $btnPay.textContent='Zamawiam i płacę online (Przelewy24)';}
+  };
+
+  // Sterowanie
+  [$wcm,$hcm].forEach(el=>el.addEventListener('input',setAspect));
+  $filterPick.addEventListener('change',applyLiveFilter);
+  document.getElementById('btnRotateL').onclick=()=>{ if(cropper) cropper.rotate(-90); };
+  document.getElementById('btnRotateR').onclick=()=>{ if(cropper) cropper.rotate(90); };
+  document.getElementById('btnFlipH').onclick=()=>{ if(!cropper) return; scaleX*=-1; cropper.scaleX(scaleX); };
+  document.getElementById('btnFlipV').onclick=()=>{ if(!cropper) return; scaleY*=-1; cropper.scaleY(scaleY); };
+  document.getElementById('btnDownload').onclick=()=>{
+    if(!cropper) return;
+    const w=parseFloat($wcm.value||0), h=parseFloat($hcm.value||0);
+    if(!w||!h){alert('Uzupełnij cm'); return;}
+    const px=pixelsForPreview(w,h);
+    const raw=cropper.getCroppedCanvas({width:px.w,height:px.h,imageSmoothingQuality:'high'});
+    const c=filterCanvas(raw,$filterPick.value);
+    const url=c.toDataURL('image/png');
+    const a=document.createElement('a'); a.href=url; a.download=`fototapeta_${w}x${h}cm.png`; a.click();
+  };
+
+  $btnSearch.onclick=search;
+  $q.addEventListener('keydown',e=>{ if(e.key==='Enter') search(); });
+  document.getElementById('oriWrap').addEventListener('change',renderSlider);
+  $btnLeft.onclick=()=>{$rail.scrollBy({left:-$rail.clientWidth,behavior:'smooth'});}
+  $btnRight.onclick=()=>{$rail.scrollBy({left:$rail.clientWidth,behavior:'smooth'});}
+
+  // Start
+  $q.value='Warszawa';
+  renderCart();
+  search();
+})();
+</script>
+</body>
+</html>
